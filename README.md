@@ -28,7 +28,7 @@ no uploads. Everything runs locally in your browser.
   politely declined so you land in the right viewer.
 - 🎨 **Pick any background color** — text and borders adapt for contrast (light
   **and** dark), remembered across visits.
-- 🪶 **One file, no build** — `index.html` is self-contained and works offline,
+- 🪶 **No build** — `index.html` and `app.js` are self-contained and work offline,
   even from `file://`.
 - 📊 **Privacy-friendly analytics** — self-hosted, cookieless
   [Plausible](https://plausible.io/); your files never leave your device.
@@ -43,8 +43,9 @@ no uploads. Everything runs locally in your browser.
 
 ## Quick start
 
-**Just open it.** Download [`index.html`](index.html), double-click it — no
-server, no build, no internet needed.
+**Just open it.** Download this repository (**Code → Download ZIP**), unzip it, and
+double-click `index.html` — no server, no build, no internet needed. Keep `app.js`
+beside `index.html`; the page needs both. Or serve the folder:
 
 ```sh
 python3 -m http.server 8080   # then open http://localhost:8080
@@ -59,8 +60,8 @@ domain **sheets-viewer.us** under the project's Custom domains tab.
 
 ## How it works
 
-Everything is in [`index.html`](index.html) — app logic plus two inline libraries,
-so parsing and highlighting work offline:
+The app logic is in [`app.js`](app.js), and [`index.html`](index.html) carries the page
+and two inline libraries, so parsing and highlighting work offline:
 
 - [**SheetJS**](https://sheetjs.com/) (Community Edition) `v0.18.5` (Apache-2.0) —
   reads `.xlsx`, `.xls`, `.ods`, and many more spreadsheet formats.
