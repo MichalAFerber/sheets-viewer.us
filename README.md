@@ -84,7 +84,8 @@ last-saved computed values.
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | subset | OFL-1.1 |
 
 The file-type icon (favicon and header icon) is from
-[vscode-icons](https://github.com/vscode-icons/vscode-icons) (MIT). Analytics by
+[vscode-icons](https://github.com/vscode-icons/vscode-icons). It shows
+the Microsoft Excel logo, a trademark of Microsoft. Analytics by
 [Plausible](https://plausible.io/).
 
 ## License
