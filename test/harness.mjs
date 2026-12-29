@@ -7,6 +7,7 @@ import { readFileSync, existsSync, statSync, mkdtempSync, writeFileSync } from "
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
+import { checkFamily } from "./family.mjs";
 import { checkPageView } from "./page-view.mjs";
 
 const ROOT = process.cwd();
@@ -58,7 +59,7 @@ const hook = (page) => {
 // A minimal SpreadsheetML 2003 workbook. show() validates through XLSX.read()
 // and returns early if the parse fails, so — unlike the docx and epub
 // harnesses, whose viewers commit state before rendering — a garbage-bytes
-// fixture would never reach the ?name= write path this exercises.
+// fixture would never reach the #name= write path this exercises.
 const FIX = mkdtempSync(join(tmpdir(), "sheets-harness-"));
 const FIXTURE_SHEET = join(FIX, "sample.xlml");
 writeFileSync(FIXTURE_SHEET, `<?xml version="1.0"?>
@@ -103,56 +104,15 @@ check("choice persists (mykk-bg)", await page.evaluate(() => { try { return loca
 await page.click("#themeToggle");
 check("toggle back to light", await page.evaluate(() => document.getElementById("bgPicker").value) === "#ffffff");
 
-// -- ?name=: loading a file reflects its name into the URL, Clear removes it
+// -- #name=: loading a file reflects its name into the URL, Clear removes it
 await page.setInputFiles("#fileInput", FIXTURE_SHEET);
 await page.waitForFunction(() => document.body.classList.contains("viewing"), null, { timeout: 10000 });
-check("load: URL reflects ?name=sample.xlml", await page.evaluate(() =>
-  new URLSearchParams(location.search).get("name")) === "sample.xlml");
+check("load: URL reflects #name=sample.xlml", await page.evaluate(() =>
+  decodeURIComponent(location.hash)) === "#name=sample.xlml");
 await page.click("#btnClear");
-check("clear: ?name= removed from the URL", await page.evaluate(() =>
-  new URLSearchParams(location.search).get("name")) === null);
+check("clear: #name= removed from the URL", await page.evaluate(() =>
+  location.hash) === "");
 await ctx.close();
-
-// -- direct visit with ?name=: empty-state names the last-viewed file
-const p3 = await browser.newContext().then((c) => c.newPage());
-hook(p3);
-await p3.goto(`http://localhost:${PORT}/?name=${encodeURIComponent("sample.xlml")}`, { waitUntil: "load", timeout: 30000 });
-check("?name=: 'shared for' sub-line names the file", await p3.evaluate(() => {
-  const sub = document.querySelector(".empty-sub");
-  return /shared for/.test(sub.textContent) && /sample\.xlml/.test(sub.textContent);
-}));
-await p3.context().close();
-
-// -- ?name= carrying markup renders as TEXT, never parsed as HTML
-const p4 = await browser.newContext().then((c) => c.newPage());
-hook(p4);
-const HOSTILE_NAME = "<img src=x onerror=alert(1)>.xlml";
-await p4.goto(`http://localhost:${PORT}/?name=${encodeURIComponent(HOSTILE_NAME)}`, { waitUntil: "load", timeout: 30000 });
-check("?name=: hostile markup shows as literal text, never parsed", await p4.evaluate((name) => {
-  const sub = document.querySelector(".empty-sub");
-  return sub.textContent.includes(name)                 // present, verbatim
-    && sub.querySelector("img") === null                // no element was built
-    && sub.childNodes.length === 1                      // and the sub-line is
-    && sub.childNodes[0].nodeType === 3;                // exactly one text node
-}, HOSTILE_NAME));
-await p4.context().close();
-
-// -- ?name= with a quote payload: asserted for ENCODING FIDELITY, not for
-// attribute escaping. This sink is textContent and the name never lands in
-// attribute position, so a quote cannot open an attribute here no matter how
-// the value is handled — a test claiming otherwise passes unconditionally and
-// was removed rather than shipped (it passed against a raw innerHTML sink).
-// What this DOES catch is a naive escaper added upstream: any repo that starts
-// pre-escaping the name would show a literal &quot; here and fail.
-const QUOTE_NAME = 'a" b\' c & d.xlml';
-const p5 = await browser.newContext().then((c) => c.newPage());
-hook(p5);
-await p5.goto(`http://localhost:${PORT}/?name=${encodeURIComponent(QUOTE_NAME)}`, { waitUntil: "load", timeout: 30000 });
-check("?name=: quotes and ampersands survive verbatim as text", await p5.evaluate((name) => {
-  const sub = document.querySelector(".empty-sub");
-  return sub.textContent.includes(name);
-}, QUOTE_NAME));
-await p5.context().close();
 
 // -- opened from disk, as the README says: every script must load from index.html's
 // own folder, not from the site's root
@@ -193,6 +153,7 @@ check("no unexpected console/CSP errors", real.length === 0, real[0]);
 
 // -- what the analytics server gets: never a file name, a link in a file, or a private referrer
 await checkPageView({ browser, check, root: ROOT, port: PORT, sample: "page-view-sample.xlsx", linked: false });
+await checkFamily({ browser, check, root: ROOT, port: PORT, sample: "page-view-sample.xlsx" });
 
 await browser.close();
 server.close();
